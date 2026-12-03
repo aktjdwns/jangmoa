@@ -1,0 +1,48 @@
+export type Category = '교내' | '국가' | '지역' | '분야';
+export type Eligibility = '지원 가능' | '확인 필요' | '해당 없음';
+export type RegionRule = { sido: string; sigungu?: string; basis: 'student' | 'guardian' | 'either' };
+export type Conditions = {
+  schools?: string[];
+  majorKeywords?: string[];
+  years?: number[];
+  minGpa?: number;
+  maxIncomeBracket?: number;
+  regions?: RegionRule[];
+};
+export type Scholarship = {
+  id: string;
+  dedupeKey: string;
+  title: string;
+  org: string;
+  category: Category;
+  tags: string[];
+  amountText: string;
+  amountWon: number | null;
+  deadline: string | null;
+  selectCount: number | null;
+  docs: string[];
+  docsLoad: 'low' | 'mid' | 'high' | null;
+  stackable: boolean | null;
+  conditions: Conditions;
+  uncertain: string[];
+  howToApply: string;
+  posterUrl: string | null;
+  sourceUrl: string;
+  sourceName: string;
+  firstSeenAt: string;
+};
+export type Address = { sido: string; sigungu: string };
+export type Profile = {
+  school: string;
+  major: string;
+  year: number | null;
+  gpa: number | null;
+  incomeBracket: number | null;
+  homeAddress: Address | null;
+  familyAddress: Address | null;
+  fieldTags: string[];
+  mutedTags: string[];
+};
+export type Factor = 'amount' | 'slack' | 'selectCount' | 'docsLoad' | 'myField' | 'stackable' | 'certainty';
+export type Weights = Record<Factor, number>;
+export type DownReason = '금액이 작아요' | '서류가 많아요' | '자격이 애매해요' | '마감이 촉박해요' | '관심 없는 분야예요';
