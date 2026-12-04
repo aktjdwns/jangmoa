@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import { DEFAULT_WEIGHTS } from '../shared/scoring';
 import { rowToScholarship, scholarshipToRow } from '../shared/rows';
 import type { Profile, Scholarship, Weights } from '../shared/types';
+import { EMPTY_PROFILE } from './profileDefaults';
 
 export { rowToScholarship, scholarshipToRow };
 
@@ -30,10 +31,7 @@ export async function fetchLastRun(): Promise<string | null> {
   return (data?.[0]?.finished_at as string | undefined) ?? null;
 }
 
-export const EMPTY_PROFILE: Profile = {
-  school: '', major: '', year: null, gpa: null, incomeBracket: null,
-  homeAddress: null, familyAddress: null, fieldTags: ['미디어', '영상', '언론', '방송'], mutedTags: [],
-};
+export { EMPTY_PROFILE };
 
 export async function getProfile(): Promise<Profile | null> {
   const uid = await userId();

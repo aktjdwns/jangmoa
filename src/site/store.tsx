@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DEFAULT_WEIGHTS, type Recommendation } from '../shared/scoring';
+import { DEFAULT_WEIGHTS } from '../shared/scoring';
 import type { Profile, Scholarship, Weights } from '../shared/types';
 import * as data from './data';
 import { demoScholarships } from './demo';
@@ -22,7 +22,6 @@ export type AppState = {
   setProfile: (p: Profile) => void;
   setWeights: (w: Weights) => void;
   reload: () => void;
-  renderFeedback?: (r: Recommendation) => ReactNode;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -36,7 +35,7 @@ export function useApp(): AppState {
 /** 테스트나 다른 상태 주입용 */
 export const AppContext = Ctx;
 
-export function AppProvider({ children, renderFeedback }: { children: ReactNode; renderFeedback?: AppState['renderFeedback'] }) {
+export function AppProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const [list, setList] = useState<Scholarship[]>([]);
   const [lastRun, setLastRun] = useState<string | null>(null);
@@ -93,8 +92,8 @@ export function AppProvider({ children, renderFeedback }: { children: ReactNode;
     list, lastRun, profile, weights, likes, loggedIn, email, loading, error,
     configured: supabase !== null,
     demo: !supabase && import.meta.env.DEV,
-    toggleLike, setProfile, setWeights, reload: () => setTick((t) => t + 1), renderFeedback,
-  }), [list, lastRun, profile, weights, likes, loggedIn, email, loading, error, toggleLike, renderFeedback]);
+    toggleLike, setProfile, setWeights, reload: () => setTick((t) => t + 1),
+  }), [list, lastRun, profile, weights, likes, loggedIn, email, loading, error, toggleLike]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

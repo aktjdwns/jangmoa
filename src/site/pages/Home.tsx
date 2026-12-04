@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FeedbackButtons } from '../components/FeedbackButtons';
 import { dday, isUrgent } from '../../shared/dday';
 import { eligibility } from '../../shared/eligibility';
 import { factors, recommend, type Recommendation } from '../../shared/scoring';
@@ -133,9 +135,16 @@ export function HomeView(props: HomeViewProps) {
 
 export function Home() {
   const app = useApp();
+  const navigate = useNavigate();
+  const now = new Date();
+  const renderFeedback = (r: Recommendation) => (
+    <FeedbackButtons s={r.s} profile={app.profile} weights={app.weights} now={now} loggedIn={app.loggedIn}
+      onNeedLogin={() => navigate('/login')}
+      onChange={(w, p) => { app.setWeights(w); if (p) app.setProfile(p); }} />
+  );
   return (
-    <HomeView list={app.list} profile={app.profile} weights={app.weights} likes={app.likes} now={new Date()}
+    <HomeView list={app.list} profile={app.profile} weights={app.weights} likes={app.likes} now={now}
       lastRun={app.lastRun} loggedIn={app.loggedIn} loading={app.loading} error={app.error} demo={app.demo}
-      onToggleLike={app.toggleLike} renderFeedback={app.renderFeedback} />
+      onToggleLike={app.toggleLike} renderFeedback={renderFeedback} />
   );
 }
