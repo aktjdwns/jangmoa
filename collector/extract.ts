@@ -87,7 +87,7 @@ const EXTRA_LINES = ['특정자격', '자격제한', '추천필요여부'];
 const NONE = /^(없음|해당\s*없음|제한\s*없음|-|\s*)$/;
 
 /** 공공데이터의 '특정자격:' 같은 줄에 값이 있는데 AI가 uncertain을 비웠으면 확인 필요 항목을 채운다 */
-function extraRequirements(text: string): string[] {
+export function extraRequirements(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^\s*([^:：]+)[:：]\s*(.*)$/);
@@ -98,7 +98,7 @@ function extraRequirements(text: string): string[] {
   return out;
 }
 
-function base(r: RawNotice): Scholarship {
+export function base(r: RawNotice): Scholarship {
   return {
     id: '', dedupeKey: '', title: r.title, org: r.org, category: '국가', tags: [],
     amountText: '', amountWon: null, deadline: null, selectCount: null, docs: [], docsLoad: null, stackable: null,

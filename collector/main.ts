@@ -1,6 +1,7 @@
 /**
  * 수집 실행 진입점: GitHub Actions가 하루 2번 `npx tsx collector/main.ts`로 실행한다.
- * 필요한 환경변수(GitHub Secrets): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, DATA_GO_KR_KEY
+ * 필요한 환경변수(GitHub Secrets): SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DATA_GO_KR_KEY
+ * 선택: ANTHROPIC_API_KEY — 있으면 AI가 공고를 정리하고, 없으면 무료 규칙 정리(ruleExtract)로 돌아간다.
  */
 import { claudeClient } from './claude';
 import { makeExtract } from './extract';
@@ -8,6 +9,7 @@ import { run, type RunLog, type Source } from './run';
 import { boardSource } from './sources/board';
 import { BOARDS } from './sources/boards.config';
 import { publicDataSource } from './sources/publicData';
+import { ruleExtract } from './ruleExtract';
 import { makeStore } from './store';
 
 function need(name: string): string {
@@ -21,8 +23,9 @@ function need(name: string): string {
 
 async function main() {
   const store = makeStore(need('SUPABASE_URL'), need('SUPABASE_SERVICE_ROLE_KEY'));
-  need('ANTHROPIC_API_KEY');
-  const extract = makeExtract(claudeClient());
+  const useAi = Boolean(process.env.ANTHROPIC_API_KEY);
+  const extract = useAi ? makeExtract(claudeClient()) : ruleExtract;
+  console.log(useAi ? '공고 정리: AI(Claude)' : '공고 정리: 무료 규칙 방식 (ANTHROPIC_API_KEY 없음 — 등록하면 다음 수집부터 AI로 바뀌어요)');
 
   const sources: Source[] = [];
   const dataKey = process.env.DATA_GO_KR_KEY;

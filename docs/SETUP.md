@@ -81,7 +81,10 @@
 
 ---
 
-## 3. Anthropic API 키 (AI가 공고문을 읽는 데 사용)
+## 3. Anthropic API 키 (선택 — 나중에 해도 돼요)
+
+> **건너뛰어도 돼요.** 키가 없으면 수집기가 **무료 규칙 방식**으로 공고를 정리해요 (금액·마감·인원·서류·일부 자격). 대신 "확인 필요"가 많아져요.
+> 나중에 아래 순서로 키를 만들어 4-2의 `ANTHROPIC_API_KEY`에 등록하면, **그다음 수집부터 새 공고는 AI가 정리**해요. 이미 저장된 공고는 그대로예요.
 
 새 공고가 들어올 때 한 번만 AI(Claude Haiku)가 공고문을 읽어 금액·마감·자격을 정리해요.
 공고 수백 개에 수백 원~수천 원 수준이에요. **결제 카드 등록은 직접 하셔야 해요.**
@@ -107,7 +110,7 @@ GitHub가 하루 2번(오전 7시, 오후 7시) 자동으로 수집기를 돌리
 5. 아래 체크박스(README 등)는 **모두 비워 두고** → **Create repository**
 6. 화면에 나온 주소(`https://github.com/아이디/jangmoa.git`)를 Claude에게 알려 주세요. 코드 올리기는 Claude가 안내해 드릴게요.
 
-### 4-2. 비밀값 6개 등록
+### 4-2. 비밀값 등록 (5개 필수 + 1개 선택)
 저장소 화면에서 **Settings** → 왼쪽 **Secrets and variables** → **Actions** → **New repository secret**을 눌러 아래를 하나씩 등록 (Name은 정확히 똑같이):
 
 | Name | Value (어디서?) |
@@ -116,7 +119,7 @@ GitHub가 하루 2번(오전 7시, 오후 7시) 자동으로 수집기를 돌리
 | `VITE_SUPABASE_ANON_KEY` | 1-3의 anon public 키 |
 | `SUPABASE_URL` | 1-3의 Project URL (위와 같은 값) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase › Project Settings › API Keys › **service_role** 키 (Reveal 눌러 복사) |
-| `ANTHROPIC_API_KEY` | 3장의 `sk-ant-` 키 |
+| `ANTHROPIC_API_KEY` | (선택) 3장의 `sk-ant-` 키. 없으면 이 줄은 건너뛰세요 |
 | `DATA_GO_KR_KEY` | 2장의 공공데이터 인증키 |
 
 ### 4-3. 사이트 켜기
