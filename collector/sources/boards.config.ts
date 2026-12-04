@@ -16,6 +16,7 @@ export type BoardConfig = {
   hintRegion?: RegionRule;
   maxPages: number;
   delayMs: number; // 요청 사이 간격 (robots.txt Crawl-delay 준수)
+  maxAgeDays?: number; // 이보다 오래된 글은 열지 않음
 };
 
 /**
@@ -39,6 +40,7 @@ export const BOARDS: BoardConfig[] = [
     hintRegion: { sido: '충청북도', sigungu: '청주시', basis: 'either' },
     maxPages: 1,
     delayMs: 1500,
+    maxAgeDays: 180,
   },
   {
     name: '광양시',
@@ -57,6 +59,7 @@ export const BOARDS: BoardConfig[] = [
     hintRegion: { sido: '전라남도', sigungu: '광양시', basis: 'guardian' },
     maxPages: 3,
     delayMs: 10000, // robots.txt: Crawl-delay: 10
+    maxAgeDays: 180,
   },
 ];
 

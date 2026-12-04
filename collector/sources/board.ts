@@ -59,7 +59,7 @@ async function getHtml(fetchFn: typeof fetch, url: string): Promise<string> {
   return res.text();
 }
 
-export function boardSource(cfg: BoardConfig, fetchFn: typeof fetch = fetch): Source {
+export function boardSource(cfg: BoardConfig, fetchFn: typeof fetch = fetch, now: () => Date = () => new Date()): Source {
   return {
     name: cfg.name,
     async fetch(): Promise<RawNotice[]> {
@@ -76,8 +76,10 @@ export function boardSource(cfg: BoardConfig, fetchFn: typeof fetch = fetch): So
       }
       const seen = new Set<string>();
       const out: RawNotice[] = [];
+      const tooOld = (d: string | null) =>
+        !!cfg.maxAgeDays && !!d && (now().getTime() - new Date(d).getTime()) / 86400000 > cfg.maxAgeDays;
       for (const it of items) {
-        if (seen.has(it.url)) continue;
+        if (seen.has(it.url) || tooOld(it.date)) continue;
         seen.add(it.url);
         await sleep(cfg.delayMs);
         const d = parseDetail(await getHtml(fetchFn, it.url), cfg, it.url);

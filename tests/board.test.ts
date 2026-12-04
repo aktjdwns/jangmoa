@@ -50,7 +50,7 @@ describe('boardSource', () => {
       const body = String(u).includes('View') ? fx('board-cheongju-view.html') : fx('board-cheongju-list.html');
       return new Response(body, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
     }) as typeof fetch;
-    const list = await boardSource({ ...cj, maxPages: 1, delayMs: 0 }, f).fetch();
+    const list = await boardSource({ ...cj, maxPages: 1, delayMs: 0, maxAgeDays: undefined }, f).fetch();
     expect(list.length).toBeGreaterThan(0);
     const n = list[0];
     expect(n.sourceName).toBe('청주시');
@@ -62,6 +62,21 @@ describe('boardSource', () => {
     expect(n.postedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (n.posterUrl) expect(n.posterUrl).toMatch(/^https:\/\//);
     expect(calls[0]).toContain('pageIndex=1');
+  });
+  it('오래된 글(maxAgeDays 초과)은 상세를 열지 않음', async () => {
+    const calls: string[] = [];
+    const f = (async (u: string | URL) => {
+      calls.push(String(u));
+      const body = String(u).includes('View') ? fx('board-cheongju-view.html') : fx('board-cheongju-list.html');
+      return new Response(body, { status: 200 });
+    }) as typeof fetch;
+    const all = parseList(fx('board-cheongju-list.html'), cj);
+    const now = new Date('2026-12-04T00:00:00Z');
+    const recent = all.filter((x) => x.date && (now.getTime() - new Date(x.date).getTime()) / 86400000 <= 365);
+    expect(recent.length).toBeLessThan(all.length);
+    const list = await boardSource({ ...cj, maxPages: 1, delayMs: 0, maxAgeDays: 365 }, f, () => now).fetch();
+    expect(list).toHaveLength(recent.length);
+    expect(calls.filter((c) => c.includes('View'))).toHaveLength(recent.length);
   });
   it('목록이 비정상(구조 변경)이면 예외', async () => {
     const f = (async () => new Response('<html><body>점검중</body></html>', { status: 200 })) as typeof fetch;

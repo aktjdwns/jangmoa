@@ -76,3 +76,73 @@
 > 승인 직후 1시간 정도는 키가 아직 안 먹을 수 있어요(“등록되지 않은 인증키” 오류). 조금 기다렸다 다시 하면 돼요.
 
 ✅ 끝나면 Claude에게 "공공데이터 키 넣었어"라고 알려 주세요. 실제 응답 한 페이지를 받아 테스트 예시를 진짜 데이터로 바꿀게요.
+
+---
+
+## 3. Anthropic API 키 (AI가 공고문을 읽는 데 사용)
+
+새 공고가 들어올 때 한 번만 AI(Claude Haiku)가 공고문을 읽어 금액·마감·자격을 정리해요.
+공고 수백 개에 수백 원~수천 원 수준이에요. **결제 카드 등록은 직접 하셔야 해요.**
+
+1. https://console.anthropic.com 접속 → 가입/로그인 (claude.ai 계정과는 별개예요)
+2. 왼쪽 메뉴 **Billing** (또는 **Plans & Billing**) → 카드 등록 → **크레딧 5달러** 정도 충전
+   - 걱정되면 **Limits**에서 월 사용 한도를 5달러로 걸어 두세요.
+3. 왼쪽 메뉴 **API Keys** → **Create Key** → 이름 `jangmoa` → **Create**
+4. 나온 키(`sk-ant-`로 시작)를 **바로** 메모장에 복사해 두세요. 창을 닫으면 다시 볼 수 없어요.
+   이 키는 4장에서 GitHub에만 등록해요. `.env.local`에는 넣지 않아요.
+
+---
+
+## 4. GitHub (자동 수집 + 사이트 주소)
+
+GitHub가 하루 2번(오전 7시, 오후 7시) 자동으로 수집기를 돌리고, 사이트를 무료 주소로 올려 줘요.
+
+### 4-1. 저장소 만들기
+1. https://github.com 가입/로그인
+2. 오른쪽 위 **+** → **New repository**
+3. **Repository name**: `jangmoa`
+4. **Public** 선택 (무료로 사이트를 올리려면 공개 저장소여야 해요. 코드만 공개되고, 키·내 정보는 공개되지 않아요)
+5. 아래 체크박스(README 등)는 **모두 비워 두고** → **Create repository**
+6. 화면에 나온 주소(`https://github.com/아이디/jangmoa.git`)를 Claude에게 알려 주세요. 코드 올리기는 Claude가 안내해 드릴게요.
+
+### 4-2. 비밀값 6개 등록
+저장소 화면에서 **Settings** → 왼쪽 **Secrets and variables** → **Actions** → **New repository secret**을 눌러 아래를 하나씩 등록 (Name은 정확히 똑같이):
+
+| Name | Value (어디서?) |
+|---|---|
+| `VITE_SUPABASE_URL` | 1-3의 Project URL |
+| `VITE_SUPABASE_ANON_KEY` | 1-3의 anon public 키 |
+| `SUPABASE_URL` | 1-3의 Project URL (위와 같은 값) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase › Project Settings › API Keys › **service_role** 키 (Reveal 눌러 복사) |
+| `ANTHROPIC_API_KEY` | 3장의 `sk-ant-` 키 |
+| `DATA_GO_KR_KEY` | 2장의 공공데이터 인증키 |
+
+### 4-3. 사이트 켜기
+1. **Settings** → 왼쪽 **Pages**
+2. **Source**를 **GitHub Actions**로 선택
+3. 코드가 올라가면 몇 분 뒤 사이트 주소가 생겨요: `https://아이디.github.io/jangmoa/`
+
+### 4-4. 로그인 주소 등록 (Supabase)
+1. Supabase › **Authentication** › **URL Configuration**
+2. **Site URL**을 `https://아이디.github.io/jangmoa/` 로 바꾸고 **Save**
+3. **Redirect URLs** → **Add URL** → 같은 주소 입력 → **Save**
+
+### 4-5. 첫 수집 직접 돌려 보기
+1. 저장소 위쪽 **Actions** 탭 → 왼쪽 **collect** → 오른쪽 **Run workflow** → 초록 **Run workflow**
+2. 몇 분 뒤 초록 체크(✅)가 뜨면 성공. 눌러서 **장학금 수집** 단계를 펼치면 출처별로 몇 건 들어왔는지 보여요.
+3. Supabase › **Table Editor** › `scholarships`에 행이 생겼는지, `collect_runs`에 출처별 기록이 있는지 확인
+
+---
+
+## 지금 수집하는 곳 / 못 하는 곳 (2026-12-04 확인)
+
+| 출처 | 상태 | 이유 |
+|---|---|---|
+| 공공데이터포털(한국장학재단) | 수집 | 오픈 API, 매월 갱신 |
+| 청주시 공지사항 | 수집 | 제목에 "장학"이 든 글만, 최근 180일 |
+| 광양시 공지사항 | 수집 | 제목에 "장학"이 든 글만, 최근 180일, 10초 간격(사이트 규칙) |
+| 청주대학교 | **제외** | 사이트 규칙(robots.txt)이 AI·데이터 수집 봇과 게시글 페이지 접근을 막음 |
+| 충청북도 | **제외** | 사이트 규칙이 검색엔진 외 모든 봇을 막음 |
+| 전라남도 | **제외** | 해외 서버에서 접속이 거부됨 (GitHub 수집기는 해외 서버에서 돌아요) |
+
+청주대 장학 공지는 학교 포털 알림이나 학과 공지를 직접 확인해 주세요. 다른 출처(예: 광양시 인재육성재단, 충북인재평생교육진흥원)는 사이트 규칙을 확인한 뒤 하나씩 늘릴 수 있어요.
