@@ -23,6 +23,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: 비밀값 확인
+        env:
+          U: ${{ secrets.VITE_SUPABASE_URL }}
+          K: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$U" ] || [ -z "$K" ]; then
+            echo "::error::VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY 비밀값이 비어 있어요. Settings > Secrets and variables > Actions > Repository secrets 에 이름을 정확히 등록하세요 (docs/SETUP.md 4-2)."
+            exit 1
+          fi
       - run: npm ci
       - run: npm test
       - run: npm run build
