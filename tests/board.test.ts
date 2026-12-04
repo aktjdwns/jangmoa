@@ -78,6 +78,26 @@ describe('boardSource', () => {
     expect(list).toHaveLength(recent.length);
     expect(calls.filter((c) => c.includes('View'))).toHaveLength(recent.length);
   });
+  it('[#8] 결과·합격·지급 발표 글은 제외', async () => {
+    const html = `<table><tbody class="tb">
+      <tr><td class="subject"><a href="./v?1">2027 장학생 선발 안내</a></td><td>2026-12-01</td></tr>
+      <tr><td class="subject"><a href="./v?2">2026 장학생 선정 결과 발표</a></td><td>2026-12-01</td></tr>
+      <tr><td class="subject"><a href="./v?3">장학금 지급 명단 안내</a></td><td>2026-12-01</td></tr>
+      <tr><td class="subject"><a href="./v?4">장학생 최종 합격자 공고</a></td><td>2026-12-01</td></tr>
+    </tbody></table>`;
+    expect(parseList(html, { ...cj, date: undefined }).map((x) => x.title)).toEqual(['2027 장학생 선발 안내']);
+  });
+  it('[#2] 요청마다 타임아웃 신호', async () => {
+    const inits: (RequestInit | undefined)[] = [];
+    const f = (async (u: string | URL, init?: RequestInit) => {
+      inits.push(init);
+      const body = String(u).includes('View') ? fx('board-cheongju-view.html') : fx('board-cheongju-list.html');
+      return new Response(body, { status: 200 });
+    }) as typeof fetch;
+    await boardSource({ ...cj, maxPages: 1, delayMs: 0, maxAgeDays: undefined }, f).fetch();
+    expect(inits.length).toBeGreaterThan(1);
+    expect(inits.every((i) => i?.signal instanceof AbortSignal)).toBe(true);
+  });
   it('목록이 비정상(구조 변경)이면 예외', async () => {
     const f = (async () => new Response('<html><body>점검중</body></html>', { status: 200 })) as typeof fetch;
     await expect(boardSource({ ...cj, maxPages: 1, delayMs: 0 }, f).fetch()).rejects.toThrow(/목록/);

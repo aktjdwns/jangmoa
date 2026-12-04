@@ -28,6 +28,17 @@ describe('publicDataSource', () => {
     expect(first.hint?.category).toBe('지역');
     expect(first.sourceUrl).toBe('https://example.org/gy');
   });
+  it('[#2] 요청마다 타임아웃 신호', async () => {
+    const inits: (RequestInit | undefined)[] = [];
+    const f = (async (url: string | URL, init?: RequestInit) => {
+      inits.push(init);
+      const body = String(url).includes('infuser.odcloud.kr') ? oas : page;
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as typeof fetch;
+    await publicDataSource('KEY', f, 0).fetch();
+    expect(inits.length).toBeGreaterThan(1);
+    expect(inits.every((i) => i?.signal instanceof AbortSignal)).toBe(true);
+  });
   it('대학원 전용 항목은 제외', async () => {
     const list = await publicDataSource('KEY', fakeFetch([]), 0).fetch();
     expect(list.map((x) => x.title)).not.toContain('대학원 연구 장학금');

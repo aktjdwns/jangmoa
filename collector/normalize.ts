@@ -9,9 +9,19 @@ function clean(x: string): string {
     .toLowerCase();
 }
 
+const PLACE = /^([가-힣]{1,4}?(특별자치시|특별자치도|특별시|광역시|시|군|도))/;
+
+/** 기관명: 지자체·지자체 재단이면 앞의 지명만 ("(재)광양시인재육성장학재단" → "광양시") */
+function orgKey(org: string): string {
+  const base = org.replace(/\[[^\]]*\]|\([^)]*\)|【[^】]*】/g, '').replace(/\s+/g, '');
+  const m = base.match(PLACE);
+  return m ? m[1] : clean(org);
+}
+
 /** 같은 장학금이 다른 표기로 올라와도 같은 키가 되게 */
 export function dedupeKey(title: string, org: string): string {
-  return `${clean(org)}|${clean(title)}`;
+  const t = clean(title) || title.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+  return `${orgKey(org)}|${t}`;
 }
 
 const isEmpty = (v: unknown) =>

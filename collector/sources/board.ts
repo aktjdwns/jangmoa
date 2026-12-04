@@ -31,6 +31,7 @@ export function parseList(html: string, cfg: BoardConfig, baseUrl = cfg.listUrl)
     const href = row.find(cfg.link).first().attr('href');
     if (!title || !href || href.startsWith('javascript')) return;
     if (cfg.keyword && !title.includes(cfg.keyword)) return;
+    if (cfg.keyword && NOT_APPLICATION.test(title)) return; // 장학 글 중 선정 결과·지급 명단 등
     const date = cfg.date ? parseKDate(squash(row.find(cfg.date).first().text())) : null;
     out.push({ title, url: new URL(href, baseUrl).toString(), date });
   });
@@ -53,8 +54,11 @@ export function parseDetail(html: string, cfg: BoardConfig, baseUrl: string): { 
   return { text, posterUrl: src ? new URL(src, baseUrl).toString() : null };
 }
 
+const TIMEOUT_MS = 20_000;
+const NOT_APPLICATION = /결과|합격|발표|지급|명단|선정자/;
+
 async function getHtml(fetchFn: typeof fetch, url: string): Promise<string> {
-  const res = await fetchFn(url, { headers: { 'User-Agent': UA, Accept: 'text/html' } });
+  const res = await fetchFn(url, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`);
   return res.text();
 }

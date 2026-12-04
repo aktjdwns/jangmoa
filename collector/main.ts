@@ -37,7 +37,7 @@ async function main() {
     upsert: (list) => store.upsert(list),
     logRun: async (r) => {
       logs.push(r);
-      console.log(`${r.ok ? '✅' : '❌'} ${r.source}: ${r.ok ? `새 장학금 ${r.count}건` : r.error}`);
+      console.log(`${r.ok ? '✅' : '❌'} ${r.source}: 새 장학금 ${r.count}건${r.error ? ` — ${r.error}` : ''}`);
       await store.logRun(r);
     },
   });

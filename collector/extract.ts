@@ -10,6 +10,7 @@ export function buildPrompt(r: RawNotice): string {
   return `다음은 장학금 공고문입니다. 공고문에 적힌 내용만 근거로 아래 JSON 하나로만 답하세요. 설명은 쓰지 마세요.
 
 {
+  "isApplicationNotice": boolean, // 지금 신청을 받는 장학생 모집 공고면 true. 선정 결과·합격자·지급 명단·설명회 등은 false
   "category": "교내" | "국가" | "지역" | "분야",   // 대학 자체=교내, 정부·한국장학재단=국가, 시·도·군=지역, 특정 전공·분야 재단=분야
   "tags": string[],              // 분야어: 미디어, 영상, 언론, 방송, 광고, 이공계, 예체능, 지역인재, 저소득 등
   "amountText": string,          // 공고에 적힌 금액 표현 그대로 (예: "200만원", "등록금 전액", "소득분위별 차등")
@@ -30,6 +31,7 @@ export function buildPrompt(r: RawNotice): string {
   "uncertain": string[]          // 확신할 수 없는 조건을 한국어로. 확신 없는 조건은 conditions에 넣지 말고 여기에 적으세요.
 }
 
+위 틀에 맞지 않는 자격(예: 다문화가정, 보훈대상, 특정 학교장 추천, 봉사시간, 특정 직업의 자녀)은 conditions에 억지로 넣지 말고 반드시 uncertain에 적으세요.
 시·도 이름은 정식 명칭으로 쓰세요 (예: 충청북도, 전라남도, 서울특별시).
 
 제목: ${r.title}
@@ -81,6 +83,21 @@ function cleanConditions(v: unknown): Conditions {
   return out;
 }
 
+const EXTRA_LINES = ['특정자격', '자격제한', '추천필요여부'];
+const NONE = /^(없음|해당\s*없음|제한\s*없음|-|\s*)$/;
+
+/** 공공데이터의 '특정자격:' 같은 줄에 값이 있는데 AI가 uncertain을 비웠으면 확인 필요 항목을 채운다 */
+function extraRequirements(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const m = line.match(/^\s*([^:：]+)[:：]\s*(.*)$/);
+    if (!m || !EXTRA_LINES.includes(m[1].trim())) continue;
+    const v = m[2].trim();
+    if (!NONE.test(v)) out.push(`${m[1].trim()}: ${v}`);
+  }
+  return out;
+}
+
 function base(r: RawNotice): Scholarship {
   return {
     id: '', dedupeKey: '', title: r.title, org: r.org, category: '국가', tags: [],
@@ -90,19 +107,20 @@ function base(r: RawNotice): Scholarship {
   };
 }
 
-/** 공고문을 한 번 읽어 Scholarship 필드를 뽑는다. 실패해도 예외를 던지지 않는다. */
+/**
+ * 공고문을 한 번 읽어 Scholarship 필드를 뽑는다.
+ * - API 호출 실패(네트워크·한도·키 오류)는 예외 → 저장하지 않고 다음 실행에 재시도
+ * - 응답을 해석할 수 없으면(거절 포함) '공고 전체' 확인 필요로 저장
+ * - 신청 공고가 아니면 null
+ */
 export function makeExtract(client: LlmClient) {
-  return async (r: RawNotice): Promise<Scholarship> => {
+  return async (r: RawNotice): Promise<Scholarship | null> => {
     const s = base(r);
-    let j: Record<string, unknown> | null = null;
-    try {
-      j = parseJsonLoose(await client.complete(buildPrompt(r)));
-    } catch (e) {
-      console.error(`공고 해석 실패 (${r.title}):`, e instanceof Error ? e.message : e);
-    }
+    const j = parseJsonLoose(await client.complete(buildPrompt(r)));
     if (!j) {
       return { ...s, ...r.hint, uncertain: ['공고 전체'], category: r.hint?.category ?? '국가' };
     }
+    if (j.isApplicationNotice === false) return null;
     const docsLoad = j.docsLoad === 'low' || j.docsLoad === 'mid' || j.docsLoad === 'high' ? j.docsLoad : null;
     const extracted: Scholarship = {
       ...s,
@@ -119,6 +137,7 @@ export function makeExtract(client: LlmClient) {
       howToApply: typeof j.howToApply === 'string' ? j.howToApply : '',
       uncertain: strArr(j.uncertain),
     };
+    if (!extracted.uncertain.length) extracted.uncertain = extraRequirements(r.text);
     const { conditions: hintCond, ...hint } = r.hint ?? {};
     const conditions = { ...extracted.conditions };
     if (hintCond?.regions?.length && !conditions.regions?.length) conditions.regions = hintCond.regions;

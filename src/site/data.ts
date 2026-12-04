@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { kstDate } from '../shared/dday';
 import { supabase } from './supabase';
 import { DEFAULT_WEIGHTS } from '../shared/scoring';
 import { rowToScholarship, scholarshipToRow } from '../shared/rows';
@@ -12,11 +14,26 @@ async function userId(): Promise<string | null> {
   return data.session?.user.id ?? null;
 }
 
-export async function fetchScholarships(): Promise<Scholarship[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase.from('scholarships').select('*');
-  if (error) throw error;
-  return (data ?? []).map(rowToScholarship);
+const PAGE = 1000; // Supabase가 한 번에 돌려주는 최대 행 수
+const KEEP_EXPIRED_DAYS = 30;
+
+/** 상시 공고 + 마감 30일 이내까지를 마감순으로, 1000건씩 끝까지 읽는다 */
+export async function fetchScholarships(client: SupabaseClient | null = supabase, now: Date = new Date()): Promise<Scholarship[]> {
+  if (!client) return [];
+  const since = kstDate(new Date(now.getTime() - KEEP_EXPIRED_DAYS * 86400000));
+  const out: Scholarship[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client
+      .from('scholarships')
+      .select('*')
+      .or(`deadline.is.null,deadline.gte.${since}`)
+      .order('deadline')
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    out.push(...(data ?? []).map(rowToScholarship));
+    if (!data || data.length < PAGE) break;
+  }
+  return out;
 }
 
 /** 마지막으로 성공한 수집 시각 */

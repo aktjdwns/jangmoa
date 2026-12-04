@@ -95,7 +95,7 @@ export function publicDataSource(serviceKey: string, fetchFn: typeof fetch = fet
   return {
     name: '공공데이터포털',
     async fetch(): Promise<RawNotice[]> {
-      const oasRes = await fetchFn(OAS_URL);
+      const oasRes = await fetchFn(OAS_URL, { signal: AbortSignal.timeout(20_000) });
       if (!oasRes.ok) throw new Error(`공공데이터 명세 읽기 실패 (HTTP ${oasRes.status})`);
       const path = latestPath(await oasRes.json());
 
@@ -103,7 +103,7 @@ export function publicDataSource(serviceKey: string, fetchFn: typeof fetch = fet
       for (let page = 1; ; page++) {
         if (page > 1) await sleep(delayMs);
         const u = `${API_BASE}${path}?page=${page}&perPage=${PER_PAGE}&serviceKey=${encodeURIComponent(serviceKey)}`;
-        const res = await fetchFn(u);
+        const res = await fetchFn(u, { signal: AbortSignal.timeout(20_000) });
         if (!res.ok) throw new Error(`공공데이터 API 오류 (HTTP ${res.status}) — 인증키를 확인하세요`);
         const body = (await res.json()) as { data?: Row[]; totalCount?: number };
         const data = body.data ?? [];

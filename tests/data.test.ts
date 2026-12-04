@@ -1,4 +1,4 @@
-import { rowToScholarship, scholarshipToRow } from '../src/site/data';
+import { fetchScholarships, rowToScholarship, scholarshipToRow } from '../src/site/data';
 import { mk } from './helpers/fixtures';
 
 describe('row <-> Scholarship', () => {
@@ -22,5 +22,43 @@ describe('row <-> Scholarship', () => {
     expect(r.docs).toEqual([]);
     expect(r.uncertain).toEqual([]);
     expect(r.conditions).toEqual({});
+  });
+});
+
+describe('[#7] fetchScholarships', () => {
+  // supabase 쿼리 체인 흉내: from().select().or().order().range()
+  function fakeClient(total: number) {
+    const calls: { or?: string; order?: string; range: [number, number] }[] = [];
+    const client = {
+      from: (_t: string) => {
+        const q: { or?: string; order?: string } = {};
+        const chain = {
+          select: (_c: string) => chain,
+          or: (f: string) => { q.or = f; return chain; },
+          order: (c: string) => { q.order = c; return chain; },
+          range: async (a: number, b: number) => {
+            calls.push({ ...q, range: [a, b] });
+            const rows = Array.from({ length: Math.max(0, Math.min(b, total - 1) - a + 1) }, (_, i) => scholarshipToRow(mk(`id${a + i}`)));
+            return { data: rows, error: null };
+          },
+        };
+        return chain;
+      },
+    };
+    return { client, calls };
+  }
+
+  it('1000건이 넘어도 모두 가져온다 (페이지 단위)', async () => {
+    const { client, calls } = fakeClient(2300);
+    const list = await fetchScholarships(client as never, new Date('2026-12-04T03:00:00Z'));
+    expect(list).toHaveLength(2300);
+    expect(calls.map((c) => c.range)).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
+  });
+
+  it('마감 30일 넘게 지난 공고는 받지 않고, 마감순 정렬', async () => {
+    const { client, calls } = fakeClient(5);
+    await fetchScholarships(client as never, new Date('2026-12-04T03:00:00Z'));
+    expect(calls[0].or).toBe('deadline.is.null,deadline.gte.2026-11-04');
+    expect(calls[0].order).toBe('deadline');
   });
 });
