@@ -50,12 +50,16 @@ function category(orgType: string): Category {
 /** 대학원·고교 전용이면 제외 (학부생 대상이 하나라도 보이면 유지) */
 function forUndergrad(r: Row): boolean {
   const t = s(r['대학구분']);
-  if (/4년제|전문대|학부|대학생|제한없음|해당없음/.test(t) || t === '') return true;
+  // 실제 값은 구분자 없이 붙어 옴 (예: "일반대학원전문대학원"). 전문대학원은 전문대가 아니다.
+  if (/4년제|전문대(?!학원)|학부|대학생|제한없음|해당없음|학점은행/.test(t) || t === '') return true;
   return !/대학원|고등|고교/.test(t);
 }
 
+/** 대출·대부 상품 제외. 이름에만 '대출'이 있는 경우도 (예: 나라사랑대출). 단 대출 '이자 지원'은 혜택이라 유지 */
 function isLoan(r: Row): boolean {
-  return /대출/.test(s(r['학자금유형구분']) + s(r['상품구분']));
+  const name = s(r['상품명']);
+  if (/이자\s*지원/.test(name)) return false;
+  return /대출|대부/.test(name + s(r['학자금유형구분']) + s(r['상품구분']));
 }
 
 function url(v: unknown): string {

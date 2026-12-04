@@ -93,7 +93,7 @@ describe('makeExtract', () => {
   });
 
   it('[#6] 값이 없음/해당없음이면 추가하지 않음', async () => {
-    const text = '특정자격: 해당없음\n자격제한: 없음\n추천필요여부: -';
+    const text = '특정자격: 해당없음\n자격제한: 없음\n추천필요여부: ○ 해당없음';
     const s = await makeExtract({ complete: async () => JSON.stringify({ ...good, uncertain: [] }) })({ ...notice, text });
     expect(s!.uncertain).toEqual([]);
   });

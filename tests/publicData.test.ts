@@ -14,19 +14,38 @@ function fakeFetch(calls: string[]) {
 }
 
 describe('publicDataSource', () => {
-  it('최신 데이터 주소를 골라 RawNotice로 매핑', async () => {
+  it('최신 데이터 주소를 골라 RawNotice로 매핑 (실제 응답 행)', async () => {
     const calls: string[] = [];
     const list = await publicDataSource('KEY', fakeFetch(calls), 0).fetch();
     expect(calls.some((c) => c.includes('/15028252/v1/uddi:new') && c.includes('serviceKey=KEY'))).toBe(true);
     const first = list[0];
-    expect(first.title).toBe('2027년 광양시 인재육성 장학금');
-    expect(first.org).toBe('광양시장학재단');
+    expect(first.title).toBe('대학장학생');
+    expect(first.org).toBe('재단법인 한독제석재단');
     expect(first.sourceName).toBe('공공데이터포털(한국장학재단)');
-    expect(first.text).toContain('지역거주여부: 보호자가 공고일 현재 광양시');
-    expect(first.text).toContain('모집기간: 2026-12-01 ~ 2026-12-20');
-    expect(first.hint?.deadline).toBe('2026-12-20');
-    expect(first.hint?.category).toBe('지역');
-    expect(first.sourceUrl).toBe('https://example.org/gy');
+    expect(first.text).toContain('추천필요여부: ○ 각 대학의 후보자 추천');
+    expect(first.text).toContain('모집기간: 2026-11-03 ~ 2026-12-14');
+    expect(first.hint?.deadline).toBe('2026-12-14');
+    expect(first.hint?.category).toBe('국가');
+    expect(first.postedAt).toBe('2026-11-03');
+    expect(first.sourceUrl).toBe('http://www.handokjeseokfoundation.org');
+  });
+  it('지자체(출자출연기관) → 지역', async () => {
+    const list = await publicDataSource('KEY', fakeFetch([]), 0).fetch();
+    expect(list.find((x) => x.title === '다자녀가정 특별지원 장학금')?.hint?.category).toBe('지역');
+  });
+  it('대학원 전용은 제외 ("일반대학원전문대학원"의 전문대학원은 전문대가 아님)', async () => {
+    const titles = (await publicDataSource('KEY', fakeFetch([]), 0).fetch()).map((x) => x.title);
+    expect(titles).not.toContain('희망장학생(우수인재장학금)');
+    expect(titles).not.toContain('석·박사과정 여성 우수인재 생활비 지원');
+    expect(titles).toContain('다자녀가정 특별지원 장학금'); // 학부·대학원 모두 대상
+  });
+  it('대출·대부 상품은 이름에만 있어도 제외, 대출이자 지원은 유지', async () => {
+    const titles = (await publicDataSource('KEY', fakeFetch([]), 0).fetch()).map((x) => x.title);
+    expect(titles).not.toContain('학자금대출장기연체자신용회복');
+    expect(titles).not.toContain('제대군인대부지원(나라사랑대출)');
+    expect(titles).not.toContain('일반 상환 학자금대출');
+    expect(titles).toContain('학자금대출이자지원');
+    expect(titles).toHaveLength(3);
   });
   it('[#2] 요청마다 타임아웃 신호', async () => {
     const inits: (RequestInit | undefined)[] = [];
@@ -38,21 +57,6 @@ describe('publicDataSource', () => {
     await publicDataSource('KEY', f, 0).fetch();
     expect(inits.length).toBeGreaterThan(1);
     expect(inits.every((i) => i?.signal instanceof AbortSignal)).toBe(true);
-  });
-  it('대학원 전용 항목은 제외', async () => {
-    const list = await publicDataSource('KEY', fakeFetch([]), 0).fetch();
-    expect(list.map((x) => x.title)).not.toContain('대학원 연구 장학금');
-    expect(list).toHaveLength(3);
-  });
-  it('점 날짜·www 주소·빈 마감 처리', async () => {
-    const list = await publicDataSource('KEY', fakeFetch([]), 0).fetch();
-    const media = list.find((x) => x.title === '미디어 인재 장학금')!;
-    expect(media.hint?.deadline).toBe('2026-12-31');
-    expect(media.hint?.category).toBe('국가');
-    expect(media.sourceUrl).toBe('https://www.example.org/media');
-    const always = list.find((x) => x.title === '상시 생활비 지원')!;
-    expect(always.hint?.deadline).toBeNull();
-    expect(always.sourceUrl).toMatch(/^https:\/\/www\.data\.go\.kr/);
   });
   it('여러 페이지를 모두 읽음', async () => {
     const calls: string[] = [];

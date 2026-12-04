@@ -92,7 +92,7 @@ function extraRequirements(text: string): string[] {
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^\s*([^:：]+)[:：]\s*(.*)$/);
     if (!m || !EXTRA_LINES.includes(m[1].trim())) continue;
-    const v = m[2].trim();
+    const v = m[2].replace(/^[\s○●※·\-]+(?=\S)/, '').trim(); // 실제 값 앞의 '○ ' 글머리 제거
     if (!NONE.test(v)) out.push(`${m[1].trim()}: ${v}`);
   }
   return out;

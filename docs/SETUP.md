@@ -11,11 +11,13 @@
 1. 브라우저에서 https://supabase.com 접속
 2. 오른쪽 위 **Start your project** 클릭
 3. **Continue with GitHub** 또는 이메일로 가입 (GitHub 계정이 있으면 GitHub가 편해요. 3장에서 어차피 GitHub를 써요)
-4. 로그인되면 **New project** 클릭
+4. 로그인되면 **New organization** 클릭 → Name `jangmoa`, Type `Personal`, Plan `Free` → **Create organization** (조직을 먼저 하나 만들어야 프로젝트를 만들 수 있어요)
+   이어서 **New project** 클릭
 5. 입력:
    - **Name**: `jangmoa`
    - **Database Password**: **Generate a password** 클릭 → 나온 비밀번호를 메모장에 따로 저장 (나중에 거의 안 쓰지만 잃어버리면 곤란해요)
-   - **Region**: `Northeast Asia (Seoul)`
+   - **Region**: `Asia-Pacific` (도시를 고를 수 있으면 Seoul)
+   - **Data access**: 세 칸 모두 체크 (Enable Data API / Grant API access to new tables automatically / Enable RLS on new tables automatically)
    - 요금제는 **Free** 그대로
 6. **Create new project** 클릭 → 1~2분 기다리기 (초록색 "Project is ready"가 나올 때까지)
 
@@ -31,7 +33,7 @@
 ### 1-3. 주소와 키 복사해서 `.env.local` 만들기
 1. 왼쪽 아래 **⚙ Project Settings** 클릭 → **Data API**(또는 **API**) 클릭
 2. **Project URL** 옆 복사 버튼 클릭
-3. 메모장을 새로 열고 아래처럼 적기 (`=` 뒤에 붙여넣기, 띄어쓰기 없이):
+3. 메모장을 새로 열고 아래처럼 적기 (`=` 뒤에 붙여넣기, 띄어쓰기 없이. 주소 끝에 `/rest/v1/`이 붙어 있으면 지워서 `.supabase.co`로 끝나게):
    ```
    VITE_SUPABASE_URL=여기에_Project_URL_붙여넣기
    VITE_SUPABASE_ANON_KEY=여기에_anon_키_붙여넣기
@@ -57,7 +59,7 @@
 
 ## 2. 공공데이터포털 인증키 (국가·재단 장학금 목록)
 
-한국장학재단이 정리한 장학금 목록(약 수백 건)을 자동으로 받아 오는 데 필요해요. 무료예요.
+한국장학재단이 정리한 장학금 목록(약 1,900건, 그중 지금 신청 가능한 건 20건 안팎)을 자동으로 받아 오는 데 필요해요. 무료예요.
 이 데이터는 **매월 한 번** 갱신돼요(2026-11 기준). 그래서 이 출처에서는 한 달에 한 번쯤 새 장학금이 들어와요.
 
 1. https://www.data.go.kr 접속 → 오른쪽 위 **회원가입** → 안내대로 가입 (휴대폰 본인인증)
