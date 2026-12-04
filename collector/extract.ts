@@ -119,6 +119,9 @@ export function makeExtract(client: LlmClient) {
       howToApply: typeof j.howToApply === 'string' ? j.howToApply : '',
       uncertain: strArr(j.uncertain),
     };
-    return { ...extracted, ...r.hint };
+    const { conditions: hintCond, ...hint } = r.hint ?? {};
+    const conditions = { ...extracted.conditions };
+    if (hintCond?.regions?.length && !conditions.regions?.length) conditions.regions = hintCond.regions;
+    return { ...extracted, ...hint, conditions };
   };
 }

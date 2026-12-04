@@ -2,10 +2,23 @@ import type { Address, Eligibility, Profile, RegionRule, Scholarship } from './t
 
 type Check = 'pass' | 'fail' | 'unknown';
 
+/** 시·도 이름을 비교용 그룹 키로. 줄임말과 통합 명칭을 같은 곳으로 본다. */
+const SIDO_GROUPS: [string, RegExp][] = [
+  ['서울', /^서울/], ['부산', /^부산/], ['대구', /^대구/], ['인천', /^인천/], ['대전', /^대전/], ['울산', /^울산/],
+  ['세종', /^세종/], ['경기', /^경기/], ['강원', /^강원/], ['충북', /^(충북|충청북)/], ['충남', /^(충남|충청남)/],
+  ['전북', /^(전북|전라북)/], ['전남광주', /^(전남|전라남|광주|전남광주)/], ['경북', /^(경북|경상북)/],
+  ['경남', /^(경남|경상남)/], ['제주', /^제주/],
+];
+export function sidoKey(sido: string): string {
+  const t = sido.replace(/\s+/g, '');
+  return SIDO_GROUPS.find(([, re]) => re.test(t))?.[0] ?? t;
+}
+const sigunguKey = (x: string) => x.replace(/\s+/g, '').replace(/(시|군|구)$/, '');
+
 function addressMatches(rule: RegionRule, a: Address | null): Check {
   if (!a) return 'unknown';
-  if (a.sido !== rule.sido) return 'fail';
-  if (rule.sigungu && a.sigungu !== rule.sigungu) return 'fail';
+  if (sidoKey(a.sido) !== sidoKey(rule.sido)) return 'fail';
+  if (rule.sigungu && sigunguKey(a.sigungu) !== sigunguKey(rule.sigungu)) return 'fail';
   return 'pass';
 }
 

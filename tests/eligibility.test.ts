@@ -35,6 +35,12 @@ describe('eligibility', () => {
   it('실패가 하나라도 있으면 알 수 없음보다 해당 없음 우선', () => {
     expect(eligibility(withCond({ minGpa: 4.0, maxIncomeBracket: 8 }), { ...baseProfile, incomeBracket: null })).toBe('해당 없음');
   });
+  it('시·도 줄임말과 통합 명칭(전남광주통합특별시)을 같은 곳으로 본다', () => {
+    expect(eligibility(withCond({ regions: [{ sido: '전남', sigungu: '광양시', basis: 'guardian' }] }), baseProfile)).toBe('지원 가능');
+    expect(eligibility(withCond({ regions: [{ sido: '전남광주통합특별시', sigungu: '광양시', basis: 'guardian' }] }), baseProfile)).toBe('지원 가능');
+    expect(eligibility(withCond({ regions: [{ sido: '충북', sigungu: '청주', basis: 'student' }] }), baseProfile)).toBe('지원 가능');
+    expect(eligibility(withCond({ regions: [{ sido: '경상남도', basis: 'guardian' }] }), baseProfile)).toBe('해당 없음');
+  });
   it('프로필 없음 → 확인 필요', () => {
     expect(eligibility(withCond({}), null)).toBe('확인 필요');
   });

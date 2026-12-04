@@ -36,6 +36,17 @@ describe('makeExtract', () => {
     expect(s.deadline).toBe('2026-12-31');
   });
 
+  it('hint의 지역 조건은 AI가 지역을 못 찾았을 때만 채우고, 다른 조건은 지우지 않음', async () => {
+    const hintRegion = { sido: '전라남도', sigungu: '광양시', basis: 'guardian' as const };
+    const noRegion = { ...good, conditions: { minGpa: 3.0 } };
+    const a = await makeExtract({ complete: async () => JSON.stringify(noRegion) })({ ...notice, hint: { category: '지역', conditions: { regions: [hintRegion] } } });
+    expect(a.conditions).toEqual({ minGpa: 3.0, regions: [hintRegion] });
+    const withRegion = { ...good, conditions: { minGpa: 3.0, regions: [{ sido: '전라남도', sigungu: '광양시', basis: 'student' }] } };
+    const b = await makeExtract({ complete: async () => JSON.stringify(withRegion) })({ ...notice, hint: { category: '지역', conditions: { regions: [hintRegion] } } });
+    expect(b.conditions.regions?.[0].basis).toBe('student');
+    expect(b.conditions.minGpa).toBe(3.0);
+  });
+
   it('잘못된 값은 버린다 (분류·날짜·docsLoad)', async () => {
     const complete = vi.fn(async (_p: string) => JSON.stringify({ ...good, category: '기타', deadline: '12월 20일', docsLoad: 'huge', amountWon: '200만' }));
     const s = await makeExtract({ complete })(notice);
